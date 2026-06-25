@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>渡辺家 日用品管理</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="日用品管理">
+<meta name="theme-color" content="#4A7C59">
+<link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTgwIj48cmVjdCB3aWR0aD0iMTgwIiBoZWlnaHQ9IjE4MCIgcng9IjQwIiBmaWxsPSIjNEE3QzU5Ii8+PHJlY3Qgd2lkdGg9IjE4MCIgaGVpZ2h0PSI5MCIgcng9IjQwIiBmaWxsPSIjM0Q2QjRBIi8+PHJlY3QgeT0iNzAiIHdpZHRoPSIxODAiIGhlaWdodD0iMjAiIGZpbGw9IiMzRDZCNEEiLz48cG9seWdvbiBwb2ludHM9IjkwLDI4IDEzOCw2OCA0Miw2OCIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwwLjkpIi8+PHJlY3QgeD0iNTgiIHk9IjY4IiB3aWR0aD0iNjQiIGhlaWdodD0iNTQiIHJ4PSI0IiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuOSkiLz48cmVjdCB4PSI3NiIgeT0iODgiIHdpZHRoPSIyOCIgaGVpZ2h0PSIzNCIgcng9IjQiIGZpbGw9IiM0QTdDNTkiLz48Y2lyY2xlIGN4PSIxMzQiIGN5PSIxMzYiIHI9IjI0IiBmaWxsPSIjRkZGRkZGIi8+PHBvbHlsaW5lIHBvaW50cz0iMTIyLDEzNiAxMzEsMTQ1IDE0NywxMjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRBN0M1OSIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4=">
+<style>
+  :root {
+    --bg:        #F2F5F0;
+    --surface:   #FFFFFF;
+    --border:    #E0E6DC;
+    --primary:   #4A7C59;
+    --primary-lt:#E8F2EB;
+    --warn:      #C0392B;
+    --warn-lt:   #FDECEA;
+    --warn-mid-lt:#FEF5E7;
+    --text:      #2C3E2D;
+    --text-sub:  #7A8C7B;
+    --radius:    12px;
+    --shadow:    0 2px 8px rgba(44,62,45,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+    font-size: 14px; min-height: 100vh;
+  }
+  header {
+    background: var(--primary); color: #fff;
+    padding: 14px 20px; position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .header-inner {
+    max-width: 900px; margin: 0 auto;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  header h1 { font-size: 24px; font-weight: 700; flex: 1; white-space: nowrap; }
+  .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .stat-badge {
+    background: rgba(255,255,255,0.18); border-radius: 20px;
+    padding: 4px 11px; font-size: 12px; white-space: nowrap;
+  }
+  .stat-badge.alert { background: rgba(255,80,60,0.35); }
+  .btn-sync {
+    background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.4);
+    color: #fff; border-radius: 8px; padding: 6px 12px;
+    font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    transition: background .15s;
+  }
+  .btn-sync:hover { background: rgba(255,255,255,0.35); }
+  .btn-sync:disabled { opacity: .5; cursor: not-allowed; }
+  .toast {
+    position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+    background: #2C3E2D; color: #fff; border-radius: 24px;
+    padding: 10px 22px; font-size: 13px; font-weight: 600;
+    opacity: 0; transition: opacity .3s; z-index: 999; white-space: nowrap;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+  .loading-overlay {
+    position: fixed; inset: 0; background: rgba(242,245,240,0.85);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 500; gap: 14px;
+  }
+  .loading-overlay.hidden { display: none; }
+  .spinner {
+    width: 36px; height: 36px; border: 3px solid var(--border);
+    border-top-color: var(--primary); border-radius: 50%;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 13px; color: var(--text-sub); }
+  main { max-width: 900px; margin: 0 auto; padding: 16px 16px 80px; }
+  .replenish-section {
+    border: 1.5px solid #f5c6c2; border-radius: var(--radius);
+    padding: 14px 16px; margin-bottom: 16px;
+  }
+  .replenish-section h2 {
+    font-size: 14px; font-weight: 700; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .replenish-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .replenish-chip {
+    background: #fff; border: 1px solid #f5c6c2;
+    border-radius: 20px; padding: 4px 12px; font-size: 12px;
+  }
+  .chip-status { font-weight: 700; margin-left: 4px; color: var(--warn); }
+  .replenish-empty { font-size: 13px; font-weight: 600; color: var(--primary); }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .search-wrap { flex: 1; min-width: 160px; position: relative; }
+  .search-wrap input {
+    width: 100%; padding: 9px 12px 9px 34px;
+    border: 1.5px solid var(--border); border-radius: 8px;
+    background: var(--surface); font-size: 13px; color: var(--text); outline: none;
+    transition: border .2s;
+  }
+  .search-wrap input:focus { border-color: var(--primary); }
+  .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 14px; pointer-events: none; }
+  .filter-btn {
+    padding: 9px 13px; border-radius: 8px; border: 1.5px solid var(--border);
+    background: var(--surface); font-size: 12px; color: var(--text-sub);
+    cursor: pointer; white-space: nowrap; transition: all .15s;
+  }
+  .filter-btn.active, .filter-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .cat-section { margin-bottom: 18px; }
+  .cat-header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 4px; cursor: pointer; user-select: none;
+  }
+  .cat-icon { font-size: 17px; }
+  .cat-name { font-size: 14px; font-weight: 700; }
+  .cat-count {
+    font-size: 11px; color: var(--text-sub);
+    background: var(--border); border-radius: 10px; padding: 1px 8px;
+  }
+  .cat-toggle { margin-left: auto; font-size: 12px; color: var(--text-sub); transition: transform .2s; }
+  .cat-section.collapsed .cat-toggle { transform: rotate(-90deg); }
+  .cat-section.collapsed .item-grid { display: none; }
+  .item-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+    gap: 10px;
+  }
+  .item-card {
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: var(--radius); padding: 13px 13px 11px;
+    box-shadow: var(--shadow); transition: transform .15s, box-shadow .15s;
+  }
+  .item-card:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(44,62,45,0.12); }
+  .item-card.low   { border-color: #f5a623; background: var(--warn-mid-lt); }
+  .item-card.empty { border-color: var(--warn); background: var(--warn-lt); }
+  .card-top { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+  .card-name { font-size: 14px; font-weight: 700; flex: 1; line-height: 1.4; }
+  .card-brand { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+  .status-pill {
+    font-size: 11px; padding: 3px 9px; border-radius: 20px;
+    white-space: nowrap; font-weight: 600; flex-shrink: 0;
+  }
+  .status-ok    { background: var(--primary-lt); color: var(--primary); }
+  .status-low   { background: #FEF0D0; color: #B7620A; }
+  .status-empty { background: var(--warn-lt); color: var(--warn); }
+  .card-bottom { display: flex; align-items: center; gap: 8px; }
+  .stock-ctrl { display: flex; align-items: center; gap: 6px; }
+  .btn-adj {
+    width: 28px; height: 28px; border-radius: 6px;
+    border: 1.5px solid var(--border); background: var(--bg);
+    font-size: 16px; font-weight: 700; color: var(--primary);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: background .15s;
+  }
+  .btn-adj:hover { background: var(--primary-lt); }
+  .stock-num { min-width: 34px; text-align: center; font-size: 20px; font-weight: 800; }
+  .stock-unit { font-size: 11px; color: var(--text-sub); }
+  .min-stock  { margin-left: auto; font-size: 11px; color: var(--text-sub); }
+  .card-shop  { font-size: 11px; color: var(--text-sub); margin-top: 7px; }
+  .fab {
+    position: fixed; bottom: 24px; right: 20px;
+    background: var(--primary); color: #fff; border: none;
+    border-radius: 50%; width: 52px; height: 52px;
+    font-size: 26px; cursor: pointer;
+    box-shadow: 0 4px 16px rgba(74,124,89,0.4);
+    display: flex; align-items: center; justify-content: center;
+    transition: transform .15s; z-index: 200;
+  }
+  .fab:hover { transform: scale(1.08); }
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.4); z-index: 300;
+    align-items: flex-end; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: 20px 20px 0 0;
+    padding: 24px 20px 32px; width: 100%; max-width: 500px;
+    animation: slideUp .25s ease; max-height: 90vh; overflow-y: auto;
+  }
+  @keyframes slideUp { from { transform: translateY(60px); opacity: 0; } }
+  .modal h2 { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+  .modal label { display: block; font-size: 12px; color: var(--text-sub); margin: 12px 0 4px; }
+  .modal input, .modal select {
+    width: 100%; padding: 10px 12px;
+    border: 1.5px solid var(--border); border-radius: 8px;
+    font-size: 14px; color: var(--text); outline: none; background: var(--bg);
+  }
+  .modal input:focus, .modal select:focus { border-color: var(--primary); }
+  .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+  .btn-cancel {
+    flex: 1; padding: 12px; border-radius: 8px;
+    border: 1.5px solid var(--border); background: var(--surface);
+    font-size: 14px; font-weight: 600; cursor: pointer; color: var(--text-sub);
+  }
+  .btn-save {
+    flex: 2; padding: 12px; border-radius: 8px;
+    border: none; background: var(--primary);
+    font-size: 14px; font-weight: 700; cursor: pointer; color: #fff;
+  }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text-sub); }
+  @media (max-width: 480px) {
+    .item-grid { grid-template-columns: 1fr; }
+    header h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loading-text">データを読み込み中…</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<header>
+  <div class="header-inner">
+    <h1>🏠 渡辺家 日用品管理</h1>
+    <div class="header-right">
+      <span class="stat-badge" id="stat-total"></span>
+      <span class="stat-badge alert" id="stat-alert" style="display:none"></span>
+      <button class="btn-sync" id="btn-sync">☁️ 保存</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="replenish-section" id="replenish-section">
+    <h2>🛒 補充リスト</h2>
+    <div class="replenish-list" id="replenish-list"></div>
+  </div>
+  <div class="toolbar">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search-input" placeholder="品名で検索…">
+    </div>
+    <button class="filter-btn active" data-filter="all">すべて</button>
+    <button class="filter-btn" data-filter="alert">補充が必要</button>
+  </div>
+  <div id="category-container"></div>
+</main>
+
+<button class="fab" id="fab-add">＋</button>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h2>品目を追加</h2>
+    <label>カテゴリ</label>
+    <select id="m-cat"></select>
+    <label>品名 <span style="color:var(--warn)">*</span></label>
+    <input id="m-name" type="text" placeholder="例：食器用洗剤">
+    <label>ブランド / メモ</label>
+    <input id="m-brand" type="text" placeholder="例：マジカ">
+    <label>単位</label>
+    <input id="m-unit" type="text" placeholder="例：本・袋・枚" value="本">
+    <label>現在の在庫数</label>
+    <input id="m-stock" type="number" min="0" value="1">
+    <label>最低在庫数</label>
+    <input id="m-min" type="number" min="0" value="1">
+    <label>購入場所</label>
+    <input id="m-shop" type="text" placeholder="例：スーパー">
+    <div class="modal-btns">
+      <button class="btn-cancel" id="modal-cancel">キャンセル</button>
+      <button class="btn-save" id="modal-save">追加する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const GAS_URL = "https://script.google.com/macros/s/AKfycbwUsa-Ysxv_GBLmOIWIB6vFZuQgzyQ6SAK3qj5qp0fw0lI1zFj7gLyi8iqqscL87BfI/exec";
+
+const CATS = [
+  { id:"wash",    name:"洗剤・掃除用品",    icon:"🧹" },
+  { id:"bath",    name:"トイレ・お風呂用品", icon:"🛁" },
+  { id:"kitchen", name:"キッチン用品",       icon:"🍳" },
+  { id:"food",    name:"食料品・調味料",     icon:"🧂" },
+  { id:"health",  name:"衛生用品",           icon:"💊" },
+];
+
+const DEFAULT_ITEMS = [
+  // 洗剤・掃除用品
+  {id:1,  cat:"wash",    name:"食器用洗剤",           brand:"マジカ",           unit:"本",    stock:3, min:2, shop:"スーパー"},
+  {id:2,  cat:"wash",    name:"洗濯洗剤",             brand:"アリエール",       unit:"袋",    stock:1, min:1, shop:"ドラッグストア"},
+  {id:3,  cat:"wash",    name:"柔軟剤",               brand:"ランドリン",       unit:"本",    stock:1, min:1, shop:"ドラッグストア"},
+  {id:4,  cat:"wash",    name:"柔軟ビーズ",           brand:"アロマジュエル",   unit:"袋",    stock:1, min:1, shop:"ドラッグストア"},
+  {id:5,  cat:"wash",    name:"トイレ用洗剤",         brand:"サンポール等",     unit:"本",    stock:2, min:1, shop:"ドラッグストア"},
+  {id:6,  cat:"wash",    name:"フローリングシート",   brand:"クイックルワイパー",unit:"袋",   stock:1, min:1, shop:"スーパー"},
+  {id:7,  cat:"wash",    name:"三角コーナーネット",   brand:"—",               unit:"袋",    stock:1, min:1, shop:"スーパー"},
+  {id:8,  cat:"wash",    name:"排水溝ネット",         brand:"—",               unit:"袋",    stock:1, min:1, shop:"スーパー"},
+  // トイレ・お風呂用品
+  {id:9,  cat:"bath",    name:"トイレットペーパー",   brand:"スコッティ",       unit:"袋",    stock:1, min:1, shop:"業務スーパー"},
+  {id:10, cat:"bath",    name:"シャンプー",           brand:"スカルプD",        unit:"本",    stock:1, min:1, shop:"ドラッグストア"},
+  {id:11, cat:"bath",    name:"リンス",               brand:"スカルプD",        unit:"本",    stock:1, min:1, shop:"ドラッグストア"},
+  {id:12, cat:"bath",    name:"ボディソープ",         brand:"牛乳石鹸",         unit:"本",    stock:2, min:1, shop:"ドラッグストア"},
+  {id:13, cat:"bath",    name:"ボディソープ（男性用）",brand:"—",              unit:"本",    stock:1, min:1, shop:"ドラッグストア"},
+  {id:14, cat:"bath",    name:"洗顔",                 brand:"ビオレなど",       unit:"本",    stock:1, min:1, shop:"ドラッグストア"},
+  {id:15, cat:"bath",    name:"歯磨き粉",             brand:"クリアクリーン",   unit:"本",    stock:3, min:2, shop:"ドラッグストア"},
+  // キッチン用品
+  {id:16, cat:"kitchen", name:"キッチンペーパー",     brand:"バウンティ",       unit:"ロール",stock:4, min:2, shop:"スーパー"},
+  {id:17, cat:"kitchen", name:"ラップ",               brand:"クレラップ",       unit:"本",    stock:2, min:1, shop:"スーパー"},
+  {id:36, cat:"kitchen", name:"ティッシュ",           brand:"—",               unit:"袋",    stock:1, min:1, shop:"スーパー"},
+  // 食料品・調味料
+  {id:19, cat:"food",    name:"醤油",                 brand:"キッコーマン",     unit:"本",    stock:2, min:1, shop:"スーパー"},
+  {id:20, cat:"food",    name:"みりん",               brand:"本みりん",         unit:"本",    stock:1, min:1, shop:"スーパー"},
+  {id:21, cat:"food",    name:"調理酒",               brand:"—",               unit:"本",    stock:1, min:1, shop:"スーパー"},
+  {id:22, cat:"food",    name:"砂糖",                 brand:"—",               unit:"袋",    stock:1, min:1, shop:"スーパー"},
+  {id:23, cat:"food",    name:"塩",                   brand:"—",               unit:"袋",    stock:2, min:1, shop:"スーパー"},
+  {id:24, cat:"food",    name:"味の素",               brand:"味の素",           unit:"袋",    stock:1, min:1, shop:"スーパー"},
+  {id:25, cat:"food",    name:"にんにく",             brand:"—",               unit:"個",    stock:2, min:1, shop:"スーパー"},
+  {id:26, cat:"food",    name:"しょうが",             brand:"—",               unit:"個",    stock:2, min:1, shop:"スーパー"},
+  {id:27, cat:"food",    name:"ほんだし",             brand:"味の素",           unit:"袋",    stock:1, min:1, shop:"スーパー"},
+  {id:28, cat:"food",    name:"鶏ガラスープの素",     brand:"—",               unit:"袋",    stock:1, min:1, shop:"スーパー"},
+  {id:29, cat:"food",    name:"こんぶだし",           brand:"—",               unit:"袋",    stock:1, min:1, shop:"スーパー"},
+  {id:30, cat:"food",    name:"油",                   brand:"—",               unit:"本",    stock:1, min:1, shop:"スーパー"},
+  {id:31, cat:"food",    name:"ごま油",               brand:"—",               unit:"本",    stock:1, min:1, shop:"スーパー"},
+  {id:37, cat:"food",    name:"水",                   brand:"—",               unit:"箱",    stock:1, min:1, shop:"スーパー"},
+  {id:38, cat:"food",    name:"珈琲",                 brand:"—",               unit:"本",    stock:2, min:2, shop:"スーパー"},
+  {id:39, cat:"food",    name:"炭酸水",               brand:"—",               unit:"本",    stock:2, min:2, shop:"スーパー"},
+  {id:40, cat:"food",    name:"レモン炭酸水",         brand:"—",               unit:"本",    stock:2, min:2, shop:"スーパー"},
+  // 衛生用品
+  {id:32, cat:"health",  name:"マスク",               brand:"アイリスオーヤマ", unit:"箱",    stock:1, min:1, shop:"ドラッグストア"},
+  {id:33, cat:"health",  name:"絆創膏",               brand:"バンドエイド",     unit:"箱",    stock:1, min:1, shop:"ドラッグストア"},
+  {id:34, cat:"health",  name:"単三電池",             brand:"—",               unit:"本",    stock:4, min:4, shop:"家電量販店"},
+  {id:35, cat:"health",  name:"単四電池",             brand:"—",               unit:"本",    stock:4, min:4, shop:"家電量販店"},
+];
+
+let items  = [];
+let nextId = 1;
+let currentFilter = "all";
+let searchQuery   = "";
+
+function getStatus(item) {
+  if (item.stock < item.min) return "low";
+  return "ok";
+}
+function statusLabel(s) {
+  return s === "low" ? "🔴 補充が必要" : "✅ 十分";
+}
+function statusClass(s) {
+  return s === "low" ? "status-low" : "status-ok";
+}
+function showToast(msg, duration = 2500) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), duration);
+}
+function showLoading(msg = "処理中…") {
+  document.getElementById("loading-text").textContent = msg;
+  document.getElementById("loading").classList.remove("hidden");
+}
+function hideLoading() { document.getElementById("loading").classList.add("hidden"); }
+
+async function loadFromSheets() {
+  showLoading("データを読み込み中…");
+  try {
+    const res  = await fetch(GAS_URL);
+    const data = await res.json();
+    if (Array.isArray(data) && data.length > 0) {
+      items = data.map(row => ({
+        id:    +row.id    || 0,
+        cat:   row.cat   || "wash",
+        name:  row.name  || "",
+        brand: row.brand || "—",
+        unit:  row.unit  || "個",
+        stock: +row.stock || 0,
+        min:   +row.min   || 1,
+        shop:  row.shop  || "—",
+      }));
+      nextId = items.reduce((m, i) => Math.max(m, i.id), 0) + 1;
+      showToast("✅ データを読み込みました");
+    } else {
+      items  = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+      nextId = items.length + 1;
+      showToast("📋 初期データを使用しています");
+    }
+  } catch {
+    items  = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+    nextId = items.length + 1;
+    showToast("⚠️ 読み込み失敗。オフラインで表示しています", 3500);
+  }
+  hideLoading();
+  render();
+}
+
+async function saveToSheets() {
+  const btn = document.getElementById("btn-sync");
+  btn.disabled = true;
+  showLoading("Googleスプレッドシートに保存中…");
+  try {
+    const res  = await fetch(GAS_URL, {
+      method: "POST",
+      body: JSON.stringify({ action: "save_all", items }),
+    });
+    const data = await res.json();
+    if (data.status === "ok") showToast("☁️ Googleスプレッドシートに保存しました！");
+    else showToast("⚠️ 保存に失敗しました", 3500);
+  } catch {
+    showToast("⚠️ 保存に失敗しました。接続を確認してください", 3500);
+  }
+  hideLoading();
+  btn.disabled = false;
+}
+
+function render() {
+  const container = document.getElementById("category-container");
+  container.innerHTML = "";
+  const q = searchQuery.toLowerCase();
+
+  CATS.forEach(cat => {
+    let catItems = items.filter(i => i.cat === cat.id);
+    if (q) catItems = catItems.filter(i =>
+      i.name.toLowerCase().includes(q) || i.brand.toLowerCase().includes(q));
+    if (currentFilter === "alert") catItems = catItems.filter(i => getStatus(i) !== "ok");
+    if (!catItems.length) return;
+
+    const sec = document.createElement("div");
+    sec.className = "cat-section";
+
+    const hdr = document.createElement("div");
+    hdr.className = "cat-header";
+    hdr.innerHTML = `
+      <span class="cat-icon">${cat.icon}</span>
+      <span class="cat-name">${cat.name}</span>
+      <span class="cat-count">${catItems.length}品</span>
+      <span class="cat-toggle">▼</span>`;
+    hdr.addEventListener("click", () => sec.classList.toggle("collapsed"));
+
+    const grid = document.createElement("div");
+    grid.className = "item-grid";
+
+    catItems.forEach(item => {
+      const st = getStatus(item);
+      const card = document.createElement("div");
+      card.className = `item-card ${st === "low" ? "low" : ""}`;
+      card.innerHTML = `
+        <div class="card-top">
+          <div>
+            <div class="card-name">${item.name}</div>
+            <div class="card-brand">${item.brand}</div>
+          </div>
+          <span class="status-pill ${statusClass(st)}">${statusLabel(st)}</span>
+        </div>
+        <div class="card-bottom">
+          <div class="stock-ctrl">
+            <button class="btn-adj" data-id="${item.id}" data-dir="-1">－</button>
+            <span class="stock-num">${item.stock}</span>
+            <button class="btn-adj" data-id="${item.id}" data-dir="1">＋</button>
+          </div>
+          <span class="stock-unit">${item.unit}</span>
+          <span class="min-stock">最低 ${item.min}${item.unit}</span>
+        </div>
+        <div class="card-shop">🛍 ${item.shop}</div>`;
+      grid.appendChild(card);
+    });
+
+    sec.appendChild(hdr);
+    sec.appendChild(grid);
+    container.appendChild(sec);
+  });
+
+  if (!container.innerHTML)
+    container.innerHTML = `<div class="empty-state">該当する品目が見つかりません</div>`;
+
+  renderReplenish();
+  renderStats();
+}
+
+function renderReplenish() {
+  const alerts = items.filter(i => getStatus(i) !== "ok");
+  const sec    = document.getElementById("replenish-section");
+  const list   = document.getElementById("replenish-list");
+  if (!alerts.length) {
+    list.innerHTML = `<span class="replenish-empty">✅ 補充が必要な商品はありません</span>`;
+    sec.style.cssText = "border-color:#b7dfc0;background:#edf7f0;border-radius:var(--radius);padding:14px 16px;margin-bottom:16px;";
+    sec.querySelector("h2").style.color = "var(--primary)";
+    sec.querySelector("h2").textContent = "✅ 補充リスト";
+  } else {
+    list.innerHTML = alerts.map(i =>
+      `<span class="replenish-chip">${i.name}<span class="chip-status">残り${i.stock}${i.unit}</span></span>`
+    ).join("");
+    sec.style.cssText = "border-color:#f5c6c2;background:var(--warn-lt);border-radius:var(--radius);padding:14px 16px;margin-bottom:16px;";
+    sec.querySelector("h2").style.color = "var(--warn)";
+    sec.querySelector("h2").textContent = `🛒 補充リスト（${alerts.length}件）`;
+  }
+}
+
+function renderStats() {
+  const total = items.length;
+  const alert = items.filter(i => getStatus(i) !== "ok").length;
+  document.getElementById("stat-total").textContent = `全${total}品`;
+  const ab = document.getElementById("stat-alert");
+  if (alert > 0) { ab.textContent = `⚠️ ${alert}件補充`; ab.style.display = ""; }
+  else ab.style.display = "none";
+}
+
+document.getElementById("category-container").addEventListener("click", e => {
+  const btn = e.target.closest(".btn-adj");
+  if (!btn) return;
+  const item = items.find(i => i.id === +btn.dataset.id);
+  if (!item) return;
+  item.stock = Math.max(0, item.stock + +btn.dataset.dir);
+  render();
+});
+
+document.getElementById("btn-sync").addEventListener("click", saveToSheets);
+
+document.getElementById("search-input").addEventListener("input", e => {
+  searchQuery = e.target.value; render();
+});
+
+document.querySelectorAll(".filter-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentFilter = btn.dataset.filter;
+    render();
+  });
+});
+
+const modal = document.getElementById("modal");
+const mCat  = document.getElementById("m-cat");
+CATS.forEach(c => {
+  const o = document.createElement("option");
+  o.value = c.id; o.textContent = `${c.icon} ${c.name}`;
+  mCat.appendChild(o);
+});
+document.getElementById("fab-add").addEventListener("click", () => {
+  modal.classList.add("open");
+  document.getElementById("m-name").focus();
+});
+document.getElementById("modal-cancel").addEventListener("click", () => modal.classList.remove("open"));
+modal.addEventListener("click", e => { if (e.target === modal) modal.classList.remove("open"); });
+
+document.getElementById("modal-save").addEventListener("click", () => {
+  const name = document.getElementById("m-name").value.trim();
+  if (!name) { document.getElementById("m-name").focus(); return; }
+  items.push({
+    id: nextId++, cat: mCat.value, name,
+    brand: document.getElementById("m-brand").value.trim() || "—",
+    unit:  document.getElementById("m-unit").value.trim()  || "個",
+    stock: Math.max(0, +document.getElementById("m-stock").value || 0),
+    min:   Math.max(0, +document.getElementById("m-min").value   || 1),
+    shop:  document.getElementById("m-shop").value.trim() || "—",
+  });
+  modal.classList.remove("open");
+  ["m-name","m-brand","m-shop"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("m-unit").value  = "本";
+  document.getElementById("m-stock").value = "1";
+  document.getElementById("m-min").value   = "1";
+  render();
+  showToast("✅ 品目を追加しました。忘れずに☁️保存を！");
+});
+
+loadFromSheets();
+</script>
+</body>
+</html>
